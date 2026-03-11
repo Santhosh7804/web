@@ -1,0 +1,19 @@
+<main class="page" *ngIf="vm$ | async as vm">
+  <h1>Work Permit Safety Dashboard</h1>
+
+  <section [class]="vm.selectedPermit ? 'layout split' : 'layout full'">
+    <app-permit-list
+      [permits]="vm.permits"
+      [selectedPermitId]="vm.selectedPermit?.permitId ?? 0"
+      [allReadings]="vm.readings"
+      (permitSelected)="onPermitSelected($event)"
+      (detailsSelected)="onDetailsSelected($event)"
+    />
+
+    <app-gas-panel
+      *ngIf="vm.selectedPermit"
+      [permit]="vm.selectedPermit"
+      [readings]="vm.trendReadings"
+    />
+  </section>
+</main>

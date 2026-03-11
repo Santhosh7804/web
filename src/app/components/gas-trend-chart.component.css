@@ -1,0 +1,185 @@
+.stacked-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.gas-card {
+  border-radius: 18px;
+  padding: 14px 14px 12px;
+  background: #f4f5f7;
+  color: #243453;
+  border: 1px solid #dde5ee;
+  box-shadow: 0 8px 18px rgba(70, 96, 140, 0.08);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+h4 {
+  margin: 0;
+  font-size: 18px;
+  color: #203150;
+}
+
+.card-header p {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.status-legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #475569;
+}
+
+.graph-surface {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #eef2f7;
+  padding-left: 28px;
+  margin-top: 6px;
+}
+
+svg {
+  width: 100%;
+  height: 150px;
+  display: block;
+}
+
+.band-safe {
+  fill: rgba(34, 197, 94, 0.16);
+}
+
+.band-warning {
+  fill: rgba(245, 158, 11, 0.14);
+}
+
+.band-danger {
+  fill: rgba(239, 68, 68, 0.14);
+}
+
+.grid-lines line {
+  stroke: rgba(148, 163, 184, 0.35);
+  stroke-dasharray: 4 4;
+}
+
+.line-o2,
+.line-co,
+.line-h2s {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-o2 {
+  stroke: #f59e0b;
+}
+
+.line-co {
+  stroke: #10b24a;
+}
+
+.line-h2s {
+  stroke: #1976d2;
+}
+
+.y-labels {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 0 8px 4px;
+  color: #475569;
+  font-size: 12px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+}
+
+.dot.safe {
+  background: #22c55e;
+}
+
+.dot.warning {
+  background: #f59e0b;
+}
+
+.dot.danger {
+  background: #ef4444;
+}
+
+.axis-row {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  color: #475569;
+  font-size: 12px;
+}
+
+.axis-row span:nth-child(2),
+.axis-row span:nth-child(3) {
+  text-align: center;
+}
+
+.axis-row span:last-child {
+  text-align: right;
+}
+
+.status-row {
+  margin-top: 8px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pill.safe {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.pill.warning {
+  background: #ffedd5;
+  color: #ea580c;
+}
+
+.pill.danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+@media (max-width: 1100px) {
+  .stacked-charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .card-header {
+    flex-direction: column;
+  }
+}

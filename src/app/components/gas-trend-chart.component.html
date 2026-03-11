@@ -1,0 +1,46 @@
+<div class="stacked-charts">
+  <article class="gas-card" *ngFor="let card of gasCards">
+    <div class="card-header">
+      <div>
+        <h4>{{ card.title }}</h4>
+        <p>{{ card.latestValue | number:'1.0-1' }} {{ card.unit }}</p>
+      </div>
+
+      <div class="status-legend">
+        <span *ngFor="let item of statusItems"><i class="dot" [ngClass]="item.className"></i>{{ item.label }}</span>
+      </div>
+    </div>
+
+    <div class="graph-surface">
+      <svg [attr.viewBox]="'0 0 ' + width + ' ' + height" preserveAspectRatio="none">
+        <rect x="0" y="0" [attr.width]="width" [attr.height]="height * 0.33" class="band-danger"></rect>
+        <rect x="0" [attr.y]="height * 0.33" [attr.width]="width" [attr.height]="height * 0.34" class="band-warning"></rect>
+        <rect x="0" [attr.y]="height * 0.67" [attr.width]="width" [attr.height]="height * 0.33" class="band-safe"></rect>
+
+        <g class="grid-lines">
+          <line x1="0" [attr.y1]="height * 0.33" [attr.x2]="width" [attr.y2]="height * 0.33"></line>
+          <line x1="0" [attr.y1]="height * 0.67" [attr.x2]="width" [attr.y2]="height * 0.67"></line>
+          <line [attr.x1]="width * 0.25" y1="0" [attr.x2]="width * 0.25" [attr.y2]="height"></line>
+          <line [attr.x1]="width * 0.5" y1="0" [attr.x2]="width * 0.5" [attr.y2]="height"></line>
+          <line [attr.x1]="width * 0.75" y1="0" [attr.x2]="width * 0.75" [attr.y2]="height"></line>
+        </g>
+
+        <path [attr.d]="card.path" [ngClass]="card.lineClass"></path>
+      </svg>
+
+      <div class="y-labels">
+        <span>{{ card.maxLabel }}</span>
+        <span>{{ card.maxLabel / 2 | number:'1.0-0' }}</span>
+        <span>0</span>
+      </div>
+    </div>
+
+    <div class="axis-row">
+      <span *ngFor="let label of timeLabels">{{ label }}</span>
+    </div>
+
+    <div class="status-row">
+      <span class="pill" [ngClass]="card.status.toLowerCase()">{{ card.status }}</span>
+    </div>
+  </article>
+</div>

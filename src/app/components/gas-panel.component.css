@@ -1,0 +1,113 @@
+.panel {
+  display: grid;
+  gap: 16px;
+}
+
+.card {
+  background: #f6f8fb;
+  border: 1px solid #dde5ee;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 8px 18px rgba(70, 96, 140, 0.08);
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 30px;
+}
+
+.permit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.permit-header p {
+  margin: 8px 0 0;
+  color: #334155;
+  font-size: 22px;
+}
+
+.gas-card h3,
+.trend-card h3 {
+  font-size: 34px;
+}
+
+.reading-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.reading-grid article {
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fbfcfe;
+}
+
+.gas-title {
+  font-weight: 700;
+  color: #334155;
+  font-size: 22px;
+}
+
+.gas-value {
+  margin-top: 6px;
+  font-size: 30px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.gas-unit {
+  color: #5f6b7a;
+  font-size: 20px;
+}
+
+.updated {
+  margin-top: 10px;
+  color: #64748b;
+  font-size: 20px;
+}
+
+.history {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.history-item {
+  padding: 10px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  background: #fbfcfe;
+  font-size: 16px;
+  color: #334155;
+}
+
+.history-empty {
+  color: #64748b;
+  font-size: 16px;
+}
+
+.location-box {
+  margin-top: 12px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fbfcfe;
+}
+
+.location-box p {
+  margin: 0 0 10px;
+  font-size: 17px;
+  color: #334155;
+}
+
+.location-box p:last-child {
+  margin-bottom: 0;
+}
+
+.empty {
+  color: #64748b;
+}

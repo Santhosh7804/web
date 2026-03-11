@@ -1,0 +1,38 @@
+.page {
+  padding: 24px;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 48px;
+  color: #223765;
+}
+
+.layout {
+  display: grid;
+  gap: 18px;
+}
+
+.layout.full {
+  grid-template-columns: 1fr;
+}
+
+.layout.split {
+  grid-template-columns: 1.05fr 1.2fr;
+}
+
+@media (max-width: 1200px) {
+  .layout.split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  background: #f6f8fb;
+  border: 1px solid #dde5ee;
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 8px 18px rgba(70, 96, 140, 0.08);
+}

@@ -1,0 +1,18 @@
+<section class="panel" *ngIf="permit as currentPermit; else emptyState">
+  <div class="permit-header card">
+    <div>
+      <h3>Permit #{{ currentPermit.permitId }}</h3>
+      <p>{{ currentPermit.worker.name }}</p>
+    </div>
+    <app-status-badge [status]="currentPermit.state" />
+  </div>
+
+  <div class="card trend-card">
+    <h3>Gas Status & Trends</h3>
+    <app-gas-trend-chart [readings]="readings" />
+  </div>
+</section>
+
+<ng-template #emptyState>
+  <section class="card empty">Select a permit to view details.</section>
+</ng-template>

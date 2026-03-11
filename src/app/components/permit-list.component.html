@@ -1,0 +1,45 @@
+<section class="card permit-list-card">
+  <h2>Permit List</h2>
+
+  <input
+    type="text"
+    [(ngModel)]="searchText"
+    placeholder="Search permits"
+    class="search"
+  />
+
+  <div class="permit-cards">
+    <article
+      *ngFor="let permit of filteredPermits"
+      class="permit-item"
+      [class.selected]="permit.permitId === selectedPermitId"
+    >
+      <div class="permit-top">
+        <div>
+          <h3>Permit #{{ permit.permitId }}</h3>
+          <p class="permit-worker">{{ permit.worker.name }}</p>
+        </div>
+
+        <div class="status-cell">
+          <app-status-badge [status]="permit.state" />
+          <div class="quick-actions">
+            <button type="button" class="details-btn" (click)="openDetails(permit.permitId, $event)">👁 Details</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="permit-meta">
+        <span><strong>Location:</strong> {{ permit.location }}</span>
+        <span><strong>Department:</strong> {{ permit.worker.department }}</span>
+        <span><strong>Issued:</strong> {{ permit.issuedDate | date:'short' }}</span>
+        <span><strong>Expiry:</strong> {{ permit.expiryDate | date:'short' }}</span>
+      </div>
+
+      <div class="permit-gas" *ngIf="getLatestReading(permit.permitId) as reading">
+        <span><strong>CO:</strong> {{ format(reading.co, ' ppm') }}</span>
+        <span><strong>O₂:</strong> {{ format(reading.o2, '%') }}</span>
+        <span><strong>H₂S:</strong> {{ format(reading.h2s, ' ppm') }}</span>
+      </div>
+    </article>
+  </div>
+</section>
