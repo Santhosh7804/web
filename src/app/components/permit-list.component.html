@@ -1,45 +1,63 @@
 <section class="card permit-list-card">
   <h2>Permit List</h2>
 
-  <input
-    type="text"
-    [(ngModel)]="searchText"
-    placeholder="Search permits"
-    class="search"
-  />
+  <div class="filter-bar">
+    <label for="filterField">Filter By</label>
+    <select id="filterField" [(ngModel)]="filterField" class="filter-select">
+      <option value="id">ID</option>
+      <option value="name">Name</option>
+      <option value="location">Location</option>
+      <option value="status">Status</option>
+    </select>
+  </div>
 
-  <div class="permit-cards">
+  <div class="search-wrapper">
+    <span class="search-icon" aria-hidden="true">🔍</span>
+    <input
+      type="text"
+      [(ngModel)]="searchText"
+      [placeholder]="searchPlaceholder"
+      class="search"
+    />
+  </div>
+
+  <div class="permit-table" role="table" aria-label="Permit list table">
+    <div class="table-head" role="row">
+      <span>Permit ID</span>
+      <span>Worker</span>
+      <span>Location</span>
+      <span>Issued Date</span>
+      <span>Expiry Date</span>
+      <span>Status</span>
+      <span>Details</span>
+    </div>
+
     <article
       *ngFor="let permit of filteredPermits"
-      class="permit-item"
+      class="permit-row"
       [class.selected]="permit.permitId === selectedPermitId"
+      (click)="selectPermit(permit.permitId)"
+      role="row"
     >
-      <div class="permit-top">
-        <div>
-          <h3>Permit #{{ permit.permitId }}</h3>
-          <p class="permit-worker">{{ permit.worker.name }}</p>
-        </div>
-
-        <div class="status-cell">
-          <app-status-badge [status]="permit.state" />
-          <div class="quick-actions">
-            <button type="button" class="details-btn" (click)="openDetails(permit.permitId, $event)">👁 Details</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="permit-meta">
-        <span><strong>Location:</strong> {{ permit.location }}</span>
-        <span><strong>Department:</strong> {{ permit.worker.department }}</span>
-        <span><strong>Issued:</strong> {{ permit.issuedDate | date:'short' }}</span>
-        <span><strong>Expiry:</strong> {{ permit.expiryDate | date:'short' }}</span>
-      </div>
-
-      <div class="permit-gas" *ngIf="getLatestReading(permit.permitId) as reading">
-        <span><strong>CO:</strong> {{ format(reading.co, ' ppm') }}</span>
-        <span><strong>O₂:</strong> {{ format(reading.o2, '%') }}</span>
-        <span><strong>H₂S:</strong> {{ format(reading.h2s, ' ppm') }}</span>
-      </div>
+      <span class="permit-id">{{ permit.permitId }}</span>
+      <span class="worker">{{ permit.worker.name }}</span>
+      <span>{{ permit.location }}</span>
+      <span>{{ permit.issuedDate | date:'MM/dd/yyyy' }}</span>
+      <span>{{ permit.expiryDate | date:'MM/dd/yyyy' }}</span>
+      <span class="status-cell">
+        <app-status-badge [status]="permit.state" />
+      </span>
+      <span class="action-cell">
+        <button type="button" class="details-btn" (click)="openDetails(permit.permitId, $event)">
+          <span aria-hidden="true">&#128065;</span>
+          <span>Details</span>
+        </button>
+      </span>
     </article>
+
+    <p class="empty-text" *ngIf="filteredPermits.length === 0">
+      No permits found.
+    </p>
   </div>
+
 </section>

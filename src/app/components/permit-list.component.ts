@@ -5,6 +5,8 @@ import { GasReading } from '../models/gas-reading.model';
 import { Permit } from '../models/permit.model';
 import { StatusBadgeComponent } from './status-badge.component';
 
+type FilterField = 'id' | 'name' | 'location' | 'status';
+
 @Component({
   selector: 'app-permit-list',
   standalone: true,
@@ -20,6 +22,7 @@ export class PermitListComponent {
   @Output() readonly detailsSelected = new EventEmitter<number>();
 
   searchText = '';
+  filterField: FilterField = 'id';
 
   get filteredPermits(): Permit[] {
     const text = this.searchText.trim().toLowerCase();
@@ -27,9 +30,37 @@ export class PermitListComponent {
       return this.permits;
     }
 
-    return this.permits.filter((permit) =>
-      `${permit.permitId} ${permit.worker.name} ${permit.location} ${permit.state} ${permit.worker.department}`.toLowerCase().includes(text)
-    );
+    return this.permits.filter((permit) => this.getFilterValue(permit).includes(text));
+  }
+
+  get searchPlaceholder(): string {
+    switch (this.filterField) {
+      case 'id':
+        return 'Search by permit id';
+      case 'name':
+        return 'Search by worker name';
+      case 'location':
+        return 'Search by location';
+      case 'status':
+        return 'Search by status';
+      default:
+        return 'Search permits';
+    }
+  }
+
+  private getFilterValue(permit: Permit): string {
+    switch (this.filterField) {
+      case 'id':
+        return String(permit.permitId).toLowerCase();
+      case 'name':
+        return permit.worker.name.toLowerCase();
+      case 'location':
+        return permit.location.toLowerCase();
+      case 'status':
+        return permit.state.toLowerCase();
+      default:
+        return '';
+    }
   }
 
   selectPermit(permitId: number): void {

@@ -1,89 +1,56 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, combineLatest, interval, map, startWith } from 'rxjs';
+import { Injectable, OnDestroy } from '@angular/core';
+import { BehaviorSubject, combineLatest, interval, Observable, Subscription } from 'rxjs';
+import { map, startWith } from 'rxjs/operators';
 import { GasReading } from '../models/gas-reading.model';
+import { GasSensor } from '../models/gas-sensor.model';
 import { Permit } from '../models/permit.model';
 import { PermitStatus } from '../models/permit-status.model';
 import { Worker } from '../models/worker.model';
+import { PermitApiService } from './permit-api.service';
 
 interface DashboardState {
   permits: Permit[];
   readings: GasReading[];
+  workers: Worker[];
+  sensors: GasSensor[];
   selectedPermit: Permit | null;
   latestReading: GasReading | null;
   trendReadings: GasReading[];
   lastUpdatedText: string;
 }
 
+const TREND_LIMIT = 360;
+
 @Injectable({ providedIn: 'root' })
-export class MonitoringDataService {
-  private readonly workers: Worker[] = [
-    { workerId: 1, name: 'Michael Williams', role: 'Technician', department: 'Refinery' },
-    { workerId: 2, name: 'David Brown', role: 'Operator', department: 'Storage' },
-    { workerId: 3, name: 'Sarah Johnson', role: 'Supervisor', department: 'Pump House' },
-    { workerId: 4, name: 'James Smith', role: 'Inspector', department: 'Basement Utilities' }
-  ];
-
-  private readonly permitsSubject = new BehaviorSubject<Permit[]>([
-    {
-      permitId: 1001,
-      description: 'Refinery line inspection and pressure validation',
-      issuedDate: '2026-03-11T08:00:00',
-      expiryDate: '2026-03-11T20:00:00',
-      location: 'Refinery',
-      worker: this.workers[0],
-      state: 'Active'
-    },
-    {
-      permitId: 1002,
-      description: 'Storage tank safety valve replacement',
-      issuedDate: '2026-03-11T08:30:00',
-      expiryDate: '2026-03-11T16:00:00',
-      location: 'Storage Tank',
-      worker: this.workers[1],
-      state: 'Suspended'
-    },
-    {
-      permitId: 1003,
-      description: 'Pump room cable termination and insulation testing',
-      issuedDate: '2026-03-11T09:00:00',
-      expiryDate: '2026-03-11T18:00:00',
-      location: 'Pump Room',
-      worker: this.workers[2],
-      state: 'Active'
-    },
-    {
-      permitId: 1004,
-      description: 'Basement utility isolation and cleanup',
-      issuedDate: '2026-03-11T09:15:00',
-      expiryDate: '2026-03-11T17:30:00',
-      location: 'Basement',
-      worker: this.workers[3],
-      state: 'Active'
-    }
-  ]);
-
+export class MonitoringDataService implements OnDestroy {
+  private readonly permitsSubject = new BehaviorSubject<Permit[]>([]);
   private readonly readingsSubject = new BehaviorSubject<GasReading[]>([]);
-  private readonly statusHistorySubject = new BehaviorSubject<PermitStatus[]>([]);
+  private readonly workersSubject = new BehaviorSubject<Worker[]>([]);
+  private readonly sensorsSubject = new BehaviorSubject<GasSensor[]>([]);
   private readonly selectedPermitIdSubject = new BehaviorSubject<number>(0);
+  private readonly subs: Subscription[] = [];
 
   readonly dashboardState$ = combineLatest([
     this.permitsSubject,
     this.readingsSubject,
+    this.workersSubject,
+    this.sensorsSubject,
     this.selectedPermitIdSubject
   ]).pipe(
-    map(([permits, readings, selectedPermitId]): DashboardState => {
-      const selectedPermit = permits.find((permit) => permit.permitId === selectedPermitId) ?? null;
+    map(([permits, readings, workers, sensors, selectedPermitId]): DashboardState => {
+      const selectedPermit = permits.find(p => p.permitId === selectedPermitId) ?? null;
       const trendReadings = selectedPermit
         ? readings
-            .filter((reading) => reading.permitId === selectedPermit.permitId)
-            .sort((left, right) => new Date(left.ts).getTime() - new Date(right.ts).getTime())
-            .slice(-24)
+            .filter(r => r.permitId === selectedPermit.permitId)
+            .sort((a, b) => new Date(a.ts).getTime() - new Date(b.ts).getTime())
+            .slice(-TREND_LIMIT)
         : [];
       const latestReading = trendReadings.length > 0 ? trendReadings[trendReadings.length - 1] : null;
-
       return {
         permits,
         readings,
+        workers,
+        sensors,
         selectedPermit,
         latestReading,
         trendReadings,
@@ -92,126 +59,117 @@ export class MonitoringDataService {
     })
   );
 
-  constructor() {
-    this.seedReadings();
+  constructor(private readonly api: PermitApiService) {
+    // Poll permits every 10 seconds
+    this.subs.push(
+      interval(10000).pipe(startWith(0)).subscribe(() => this.fetchPermits())
+    );
+    // Poll workers every 30 seconds
+    this.subs.push(
+      interval(30000).pipe(startWith(0)).subscribe(() => this.fetchWorkers())
+    );
+    // Poll sensors every 60 seconds
+    this.subs.push(
+      interval(60000).pipe(startWith(0)).subscribe(() => this.fetchSensors())
+    );
+    // Re-fetch readings for selected permit every 30 seconds
+    this.subs.push(
+      interval(30000).pipe(startWith(0)).subscribe(() => {
+        const id = this.selectedPermitIdSubject.getValue();
+        if (id > 0) this.fetchReadingsForPermit(id);
+      })
+    );
+  }
 
-    interval(1000)
-      .pipe(startWith(0))
-      .subscribe(() => this.generateReadingTick());
+  ngOnDestroy(): void {
+    this.subs.forEach(s => s.unsubscribe());
+  }
+
+  setSelectedPermit(permitId: number): void {
+    this.selectedPermitIdSubject.next(permitId);
+    if (permitId > 0) this.fetchReadingsForPermit(permitId);
+  }
+
+  clearSelectedPermit(): void {
+    this.selectedPermitIdSubject.next(0);
   }
 
   selectPermit(permitId: number): void {
     const current = this.selectedPermitIdSubject.getValue();
-    // toggle: clicking the same permit's Details again closes the panel
-    this.selectedPermitIdSubject.next(current === permitId ? 0 : permitId);
+    const next = current === permitId ? 0 : permitId;
+    this.selectedPermitIdSubject.next(next);
+    if (next > 0) this.fetchReadingsForPermit(next);
+  }
+
+  fetchReadingsForPermit(permitId: number): void {
+    this.api.getLatestReadings(permitId, TREND_LIMIT).subscribe({
+      next: raw => {
+        const mapped = raw.map(r => this.normalizeReading(r, permitId));
+        const others = this.readingsSubject.value.filter(r => r.permitId !== permitId);
+        this.readingsSubject.next([...others, ...mapped]);
+      },
+      error: err => console.error('[readings]', err)
+    });
   }
 
   suspendPermit(permitId: number, reason: string): void {
-    this.updatePermitState(permitId, 'Suspended', reason);
+    this.api.suspendPermit(permitId, reason).subscribe({
+      next: () => this.fetchPermits(),
+      error: err => console.error('[suspend]', err)
+    });
   }
 
   resumePermit(permitId: number): void {
-    this.updatePermitState(permitId, 'Active', 'Manual resume');
-  }
-
-  getStatusHistory(permitId: number): PermitStatus[] {
-    return this.statusHistorySubject.value.filter((status) => status.permitId === permitId);
-  }
-
-  private seedReadings(): void {
-    const now = Date.now();
-    const initial: GasReading[] = [];
-
-    for (const permit of this.permitsSubject.value) {
-      for (let step = 24; step >= 1; step--) {
-        const ts = new Date(now - step * 60000).toISOString();
-        initial.push(this.createReading(permit.permitId, ts));
-      }
-    }
-
-    this.readingsSubject.next(initial);
-    this.statusHistorySubject.next(
-      this.permitsSubject.value.map((permit, index) => ({
-        statusId: index + 1,
-        permitId: permit.permitId,
-        state: permit.state,
-        reason: 'Initial state',
-        ts: new Date().toISOString()
-      }))
-    );
-  }
-
-  private generateReadingTick(): void {
-    const nextReadings = [...this.readingsSubject.value];
-
-    for (const permit of this.permitsSubject.value) {
-      if (permit.state === 'Expired') {
-        continue;
-      }
-
-      const reading = this.createReading(permit.permitId, new Date().toISOString());
-      nextReadings.push(reading);
-
-      if (this.isUnsafe(reading) && permit.state !== 'Suspended') {
-        this.updatePermitState(permit.permitId, 'Suspended', 'Auto-suspended: unsafe gas threshold breached');
-      }
-    }
-
-    this.readingsSubject.next(nextReadings.slice(-300));
-  }
-
-  private createReading(permitId: number, ts: string): GasReading {
-    const chanceOfSpike = Math.random() < 0.14;
-    const co = chanceOfSpike ? this.rand(55, 70) : this.rand(18, 42);
-    const o2 = chanceOfSpike ? this.rand(17.2, 19.0) : this.rand(20.2, 21.0);
-    const h2s = chanceOfSpike ? this.rand(11, 16) : this.rand(0, 5);
-
-    return {
-      readingId: this.readingsSubject.value.length + Math.floor(Math.random() * 1000) + 1,
-      permitId,
-      co: Number(co.toFixed(1)),
-      o2: Number(o2.toFixed(1)),
-      h2s: Number(h2s.toFixed(1)),
-      ts
-    };
-  }
-
-  private isUnsafe(reading: GasReading): boolean {
-    return (reading.co ?? 0) > 50 || (reading.o2 ?? 21) < 19.5 || (reading.h2s ?? 0) > 10;
-  }
-
-  private updatePermitState(permitId: number, state: Permit['state'], reason: string): void {
-    this.permitsSubject.next(
-      this.permitsSubject.value.map((permit) =>
-        permit.permitId === permitId ? { ...permit, state } : permit
-      )
-    );
-
-    const statusHistory = [...this.statusHistorySubject.value];
-    statusHistory.push({
-      statusId: statusHistory.length + 1,
-      permitId,
-      state,
-      reason,
-      ts: new Date().toISOString()
+    this.api.resumePermit(permitId).subscribe({
+      next: () => this.fetchPermits(),
+      error: err => console.error('[resume]', err)
     });
-    this.statusHistorySubject.next(statusHistory);
+  }
+
+  getStatusHistory(permitId: number): Observable<PermitStatus[]> {
+    return this.api.getStatusHistory(permitId);
+  }
+
+  private fetchPermits(): void {
+    this.api.getPermits().subscribe({
+      next: permits => this.permitsSubject.next(permits),
+      error: err => console.error('[permits]', err)
+    });
+  }
+
+  private fetchWorkers(): void {
+    this.api.getWorkers().subscribe({
+      next: workers => this.workersSubject.next(workers),
+      error: err => console.error('[workers]', err)
+    });
+  }
+
+  private fetchSensors(): void {
+    this.api.getSensors().subscribe({
+      next: sensors => this.sensorsSubject.next(sensors),
+      error: err => console.error('[sensors]', err)
+    });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private normalizeReading(r: any, fallbackPermitId: number): GasReading {
+    return {
+      readingId: r.readingId,
+      permitId: r.permitId ?? r.permit?.permitId ?? fallbackPermitId,
+      co: r.co ?? null,
+      o2: r.o2 ?? null,
+      h2s: r.h2s ?? null,
+      ts: r.ts
+    };
   }
 
   private getRelativeTime(isoTs: string): string {
     const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoTs).getTime()) / 1000));
-    if (diffSec < 60) {
-      return `${diffSec} seconds ago`;
-    }
+    if (diffSec < 60) return `${diffSec} seconds ago`;
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) {
-      return `${diffMin} minutes ago`;
-    }
-    const diffHrs = Math.floor(diffMin / 60);
-    return `${diffHrs} hours ago`;
-  }
-
-  private rand(min: number, max: number): number {
-    return Math.random() * (max - min) + min;
+    if (diffMin < 60) return `${diffMin} minutes ago`;
+    return `${Math.floor(diffMin / 60)} hours ago`;
   }
 }
+
+

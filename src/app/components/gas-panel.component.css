@@ -1,6 +1,7 @@
 .panel {
   display: grid;
   gap: 16px;
+  animation: panelReveal 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .card {
@@ -9,6 +10,13 @@
   border-radius: 18px;
   padding: 18px;
   box-shadow: 0 8px 18px rgba(70, 96, 140, 0.08);
+  transition: transform 0.24s ease, box-shadow 0.24s ease;
+  transform-style: preserve-3d;
+}
+
+.card:hover {
+  transform: translateY(-2px) rotateX(1deg);
+  box-shadow: 0 12px 26px rgba(55, 78, 113, 0.12);
 }
 
 h3 {
@@ -110,4 +118,15 @@ h3 {
 
 .empty {
   color: #64748b;
+}
+
+@keyframes panelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotateX(4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg);
+  }
 }

@@ -1,7 +1,7 @@
-<main class="page" *ngIf="vm$ | async as vm">
-  <h1>Work Permit Safety Dashboard</h1>
+<main class="page" [class.modal-open]="detailPermitId !== null" *ngIf="vm$ | async as vm">
+  <h1><span class="title-icon" aria-hidden="true">🛡️</span> Work Permit Safety Dashboard</h1>
 
-  <section [class]="vm.selectedPermit ? 'layout split' : 'layout full'">
+  <section class="layout full">
     <app-permit-list
       [permits]="vm.permits"
       [selectedPermitId]="vm.selectedPermit?.permitId ?? 0"
@@ -16,4 +16,107 @@
       [readings]="vm.trendReadings"
     />
   </section>
+
+  <!-- Workers + Sensors tables -->
+  <section class="layout tables" *ngIf="vm.workers.length > 0 || vm.sensors.length > 0">
+    <div class="card table-card" *ngIf="vm.workers.length > 0">
+      <h2>Workers</h2>
+      <div class="info-table">
+        <div class="info-head workers-grid">
+          <span>ID</span><span>Name</span><span>Role</span><span>Department</span>
+        </div>
+        <div class="info-row workers-grid" *ngFor="let w of vm.workers">
+          <span class="cell-id">#{{ w.workerId }}</span>
+          <span>{{ w.name }}</span>
+          <span>{{ w.role }}</span>
+          <span>{{ w.department }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card table-card" *ngIf="vm.sensors.length > 0">
+      <h2>Gas Sensors</h2>
+      <div class="info-table">
+        <div class="info-head sensors-grid">
+          <span>ID</span><span>Location</span><span>Type</span>
+        </div>
+        <div class="info-row sensors-grid" *ngFor="let s of vm.sensors">
+          <span class="cell-id">#{{ s.sensorId }}</span>
+          <span>{{ s.location }}</span>
+          <span class="sensor-type-badge type-{{ s.type.toLowerCase() }}">{{ s.type }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="details-backdrop" *ngIf="getDetailPermit(vm.permits) as detailPermit" (click)="closeDetails()">
+    <section
+      class="details-modal"
+      [class.expanded]="isDetailsExpanded"
+      [class.collapsed]="isDetailsCollapsed"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="details-header">
+        <div>
+          <h2>Permit #{{ detailPermit.permitId }}</h2>
+          <p class="details-worker">{{ detailPermit.worker.name }}</p>
+        </div>
+
+        <div class="window-actions">
+          <button type="button" class="window-btn" aria-label="Collapse details" (click)="toggleDetailsCollapsed()">−</button>
+          <button type="button" class="window-btn" aria-label="Expand details" (click)="toggleDetailsExpanded()">□</button>
+          <button type="button" class="window-btn close" aria-label="Close details" (click)="closeDetails()">×</button>
+        </div>
+      </header>
+
+      <div class="details-summary">
+        <div>
+          <p class="details-location">{{ detailPermit.location }}</p>
+          <p class="details-description">{{ detailPermit.description }}</p>
+        </div>
+
+        <app-status-badge [status]="detailPermit.state" />
+      </div>
+
+      <div class="details-meta">
+        <span><strong>Issued:</strong> {{ detailPermit.issuedDate | date:'medium' }}</span>
+        <span><strong>Expiry:</strong> {{ detailPermit.expiryDate | date:'medium' }}</span>
+      </div>
+
+      <!-- Status History -->
+      <section class="details-section" *ngIf="!isDetailsCollapsed && detailStatusHistory.length > 0">
+        <h3>Status History</h3>
+        <div class="info-table">
+          <div class="info-head status-history-grid">
+            <span>State</span><span>Reason</span><span>Timestamp</span>
+          </div>
+          <div class="info-row status-history-grid" *ngFor="let h of detailStatusHistory">
+            <app-status-badge [status]="h.state" />
+            <span>{{ h.reason || '—' }}</span>
+            <span>{{ h.ts | date:'short' }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sensors -->
+      <section class="details-section" *ngIf="!isDetailsCollapsed && detailSensors.length > 0">
+        <h3>Registered Sensors</h3>
+        <div class="info-table">
+          <div class="info-head sensors-grid">
+            <span>ID</span><span>Location</span><span>Type</span>
+          </div>
+          <div class="info-row sensors-grid" *ngFor="let s of detailSensors">
+            <span class="cell-id">#{{ s.sensorId }}</span>
+            <span>{{ s.location }}</span>
+            <span class="sensor-type-badge type-{{ s.type.toLowerCase() }}">{{ s.type }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="details-chart" *ngIf="!isDetailsCollapsed">
+        <h3>Gas Status & Trends</h3>
+        <app-gas-trend-chart [readings]="getDetailTrendReadings(vm.readings, detailPermit.permitId)" />
+      </section>
+    </section>
+  </div>
 </main>

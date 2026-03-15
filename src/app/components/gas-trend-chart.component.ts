@@ -15,6 +15,8 @@ interface GasCard {
   maxLabel: number;
 }
 
+type GasCardKey = GasCard['key'];
+
 @Component({
   selector: 'app-gas-trend-chart',
   standalone: true,
@@ -27,6 +29,10 @@ export class GasTrendChartComponent {
 
   readonly width = 680;
   readonly height = 170;
+
+  trackByCard(index: number, card: GasCard): GasCardKey {
+    return card.key;
+  }
 
   get gasCards(): GasCard[] {
     const latest = this.readings[this.readings.length - 1];

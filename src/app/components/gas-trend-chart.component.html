@@ -1,7 +1,7 @@
 <div class="stacked-charts">
-  <article class="gas-card" *ngFor="let card of gasCards">
+  <article class="gas-card" *ngFor="let card of gasCards; trackBy: trackByCard">
     <div class="card-header">
-      <div>
+      <div class="card-header-left">
         <h4>{{ card.title }}</h4>
         <p>{{ card.latestValue | number:'1.0-1' }} {{ card.unit }}</p>
       </div>
